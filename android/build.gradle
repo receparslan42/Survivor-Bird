@@ -3,7 +3,7 @@ apply plugin: 'com.android.application'
 
 android {
   namespace "com.recep.survivorBird"
-  compileSdk 35
+  compileSdkVersion 36
   sourceSets {
     main {
       manifest.srcFile 'src/main/AndroidManifest.xml'
@@ -25,21 +25,21 @@ android {
   }
   defaultConfig {
     applicationId 'com.recep.survivorBird'
-    minSdkVersion 19
-    targetSdkVersion 35
+    minSdkVersion 24
+    targetSdkVersion 36
     versionCode 1
     versionName "1.0"
     multiDexEnabled true
   }
   compileOptions {
-    sourceCompatibility "11"
-    targetCompatibility "11"
+    sourceCompatibility "17"
+    targetCompatibility "17"
     coreLibraryDesugaringEnabled true
   }
   buildTypes {
     release {
       minifyEnabled true
-      proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
     }
   }
 }

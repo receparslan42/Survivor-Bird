@@ -704,12 +704,6 @@ public class GifDecoder {
         }
     }
 
-    private static class GifFrame {
-        public final DixieMap image;
-        public final int delay;
-        public GifFrame(DixieMap im, int del) {
-            image = im;
-            delay = del;
-        }
+    private record GifFrame(DixieMap image, int delay) {
     }
 }

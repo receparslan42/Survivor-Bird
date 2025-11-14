@@ -1,32 +1,81 @@
-# Survivor Bird
+# Survivor Bird (Android • Java • libGDX)
 
-A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
+An endless, tap-to-fly arcade game built with libGDX (v1.14.0). Dodge enemies, rack up score, and see how long you can survive.
 
-This project was generated with a template including simple application launchers and an `ApplicationAdapter` extension that draws libGDX logo.
+Powered by two Gradle modules:
+- `core`: shared game logic (Java)
+- `android`: Android launcher and packaging
 
-## Platforms
+## Gameplay
 
-- `core`: Main module with the application logic shared by all platforms.
-- `android`: Android mobile platform. Needs Android SDK.
+- Tap to start and to flap upward; release to fall.
+- Avoid colliding with enemies; passing enemies increases your score.
+- Difficulty scales over time with faster speed and more enemies.
 
-## Gradle
+## Screenshots
 
-This project uses [Gradle](https://gradle.org/) to manage dependencies.
-The Gradle wrapper was included, so you can run Gradle tasks using `gradlew.bat` or `./gradlew` commands.
-Useful Gradle tasks and flags:
+| Game Start                                                                                             | Game Over                                                                                              |
+|--------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+|                 <img src="screenshots/game_start_screen.jpg" alt="Game Start Screen">                  |                 <img src="screenshots/game_over_screen.jpg" alt="Game Over Screen">                    |
 
-- `--continue`: when using this flag, errors will not stop the tasks from running.
-- `--daemon`: thanks to this flag, Gradle daemon will be used to run chosen tasks.
-- `--offline`: when using this flag, cached dependency archives will be used.
-- `--refresh-dependencies`: this flag forces validation of all dependencies. Useful for snapshot versions.
-- `android:lint`: performs Android project validation.
-- `build`: builds sources and archives of every project.
-- `cleanEclipse`: removes Eclipse project data.
-- `cleanIdea`: removes IntelliJ project data.
-- `clean`: removes `build` folders, which store compiled classes and built archives.
-- `eclipse`: generates Eclipse project data.
-- `idea`: generates IntelliJ project data.
-- `test`: runs unit tests (if any).
+| Gameplay                                                                                                                                                                                                        |
+|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|                                                                        <img src="screenshots/gameplay_screen.jpg" alt="Gameplay Screen">                                                                        |
 
-Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
-For example, `core:clean` removes `build` folder only from the `core` project.
+## Tech Stack
+
+- Java 17 (Android module), Java toolchain 21 for `core`
+- libGDX `1.14.0`
+- Android Gradle Plugin `8.13.1`
+- Android `compileSdkVersion 36`, `minSdkVersion 24`, `targetSdkVersion 36`
+
+## Project Structure
+
+```
+core/            # Game logic (ApplicationAdapter, assets usage)
+android/         # Android app module and launcher
+assets/          # Game assets (mapped to android/assets via Gradle)
+screenshots/     # Images used in README
+```
+
+Key classes:
+- `core/src/main/java/com/recep/survivorBird/SurvivorBird.java`: main game loop
+- `core/src/main/java/com/recep/survivorBird/GifDecoder.java`: GIF support for animations
+
+## Getting Started
+
+Prerequisites:
+- Android Studio (latest stable) with Android SDK installed
+- ADB-enabled device or emulator (API 24+)
+
+Open in Android Studio:
+1. File → Open → select this project root.
+2. Let Gradle sync finish.
+3. Select the `android` run configuration and Run.
+
+Build with Gradle (Windows PowerShell):
+
+```powershell
+# From the project root
+./gradlew.bat :android:assembleDebug
+
+# Install to a connected device/emulator
+./gradlew.bat :android:installDebug
+
+# (Optional) Start the app via custom run task (ensure installed first)
+./gradlew.bat :android:run
+```
+
+Notes:
+- Assets are read from the root `assets/` folder (mapped in `android/build.gradle`).
+- Application ID: `com.recep.survivorBird`.
+
+## Useful Gradle Tasks
+
+- `:android:lint`: Android lint checks
+- `:build`: build all modules
+- `:clean`: clean build outputs
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](./LICENSE) file for details.
