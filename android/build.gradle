@@ -1,9 +1,8 @@
 apply plugin: 'com.android.application'
 
-
 android {
-  namespace "com.recep.survivorBird"
-  compileSdkVersion 36
+  namespace = "com.recep.survivorBird"
+  compileSdk = 37
   sourceSets {
     main {
       manifest.srcFile 'src/main/AndroidManifest.xml'
@@ -15,7 +14,7 @@ android {
       jniLibs.setSrcDirs(['libs'])
     }
   }
-  packagingOptions {
+  packaging {
     resources {
       excludes += ['META-INF/robovm/ios/robovm.xml', 'META-INF/DEPENDENCIES.txt', 'META-INF/DEPENDENCIES',
                    'META-INF/dependencies.txt', '**/*.gwt.xml']
@@ -24,21 +23,22 @@ android {
     }
   }
   defaultConfig {
-    applicationId 'com.recep.survivorBird'
-    minSdkVersion 24
-    targetSdkVersion 36
-    versionCode 1
-    versionName "1.0"
-    multiDexEnabled true
+    applicationId = 'com.recep.survivorBird'
+    minSdk = 24
+    targetSdk = 37
+    versionCode = 1
+    versionName = projectVersion
+    multiDexEnabled = true
   }
   compileOptions {
-    sourceCompatibility "17"
-    targetCompatibility "17"
-    coreLibraryDesugaringEnabled true
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+    coreLibraryDesugaringEnabled = true
   }
   buildTypes {
     release {
-      minifyEnabled true
+      minifyEnabled = true
+      shrinkResources = true
       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
     }
   }
@@ -56,15 +56,10 @@ dependencies {
   implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
   implementation project(':core')
 
-  natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-arm64-v8a"
-  natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-armeabi-v7a"
-  natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-x86"
-  natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-x86_64"
   natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
   natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
   natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86"
   natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
-
 }
 
 // Called every time gradle gets executed, takes the native dependencies of

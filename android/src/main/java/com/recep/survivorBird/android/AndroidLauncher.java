@@ -15,6 +15,7 @@ public class AndroidLauncher extends AndroidApplication {
         super.onCreate(savedInstanceState);
         AndroidApplicationConfiguration configuration = new AndroidApplicationConfiguration();
         configuration.useImmersiveMode = true; // Recommended, but not required.
+        configuration.renderUnderCutout = true; // Fill the area next to the camera.
         initialize(new SurvivorBird(), configuration);
     }
 }

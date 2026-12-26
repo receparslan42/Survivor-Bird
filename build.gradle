@@ -1,16 +1,12 @@
 buildscript {
   repositories {
     mavenCentral()
-    maven { url 'https://s01.oss.sonatype.org' }
     gradlePluginPortal()
     mavenLocal()
     google()
-    maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
-    maven { url 'https://s01.oss.sonatype.org/content/repositories/snapshots/' }
   }
   dependencies {
-    classpath 'com.android.tools.build:gradle:8.13.1'
-
+    classpath 'com.android.tools.build:gradle:9.5.3'
   }
 }
 
@@ -21,8 +17,8 @@ allprojects {
   // This allows you to "Build and run using IntelliJ IDEA", an option in IDEA's Settings.
   idea {
     module {
-      outputDir file('build/classes/java/main')
-      testOutputDir file('build/classes/java/test')
+      outputDir = file('build/classes/java/main')
+      testOutputDir = file('build/classes/java/test')
     }
   }
 }
@@ -31,9 +27,8 @@ configure(subprojects - project(':android')) {
   apply plugin: 'java-library'
 
   java {
-    toolchain {
-      languageVersion = JavaLanguageVersion.of(21)
-    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
   }
 
   compileJava {
@@ -42,9 +37,10 @@ configure(subprojects - project(':android')) {
 
   // From https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
   // The article can be helpful when using assets.txt in your project.
+  // projectFolder/assets
+  def assetsFolder = new File("${project.rootDir}/assets/")
+  def assetsTree = fileTree(assetsFolder)
   compileJava.doLast {
-    // projectFolder/assets
-    def assetsFolder = new File("${project.rootDir}/assets/")
     // projectFolder/assets/assets.txt
     def assetsFile = new File(assetsFolder, "assets.txt")
     // delete that file in case we've already created it
@@ -53,23 +49,19 @@ configure(subprojects - project(':android')) {
     // iterate through all files inside that folder
     // convert it to a relative path
     // and append it to the file assets.txt
-    fileTree(assetsFolder).collect { assetsFolder.relativePath(it) }.each {
+    assetsTree.collect { assetsFolder.relativePath(it) }.each {
       assetsFile.append(it + "\n")
     }
   }
 }
 
 subprojects {
-  version = '$projectVersion'
+  version = "$projectVersion"
   ext.appName = 'Survivor Bird'
   repositories {
     mavenCentral()
-    maven { url 'https://s01.oss.sonatype.org' }
     // You may want to remove the following line if you have errors downloading dependencies.
     mavenLocal()
-    maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
-    maven { url 'https://s01.oss.sonatype.org/content/repositories/snapshots/' }
-    maven { url 'https://jitpack.io' }
   }
 }
 

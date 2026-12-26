@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bird silhouette for themed icons (Android 13+) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M34,57a20,20 0,1 0,40 0a20,20 0,1 0,-40 0zM41,51a4.5,5.5 0,1 0,9 0a4.5,5.5 0,1 0,-9 0zM43.5,52a2,2.6 0,1 0,4 0a2,2.6 0,1 0,-4 0zM55,50a6,7 0,1 0,12 0a6,7 0,1 0,-12 0zM57.5,51a3,3.6 0,1 0,6 0a3,3.6 0,1 0,-6 0zM43,61L51,57.5L58,61L51,68z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M32,51C27,46 22,48 21.5,52C22,54 23,55 24,56C24,59 26,61 28,61C29,63 31,64 33,64C31.5,60 31,55 32,51zM76,51C81,46 86,48 86.5,52C86,54 85,55 84,56C84,59 82,61 80,61C79,63 77,64 75,64C76.5,60 77,55 76,51z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M50,35.5C48,30 52,25 59,26C56,29 57,32 58,35.5C55,34.7 53,34.7 50,35.5z" />
+</vector>

@@ -7,12 +7,15 @@ package com.recep.survivorBird;
 
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.TextureData;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.Animation.PlayMode;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.PixmapTextureData;
 import com.badlogic.gdx.utils.Array;
 
 import java.io.InputStream;
+import java.nio.IntBuffer;
 import java.util.Objects;
 import java.util.Vector;
 
@@ -46,7 +49,6 @@ public class GifDecoder {
     protected int bgIndex; // background color index
     protected int bgColor; // background color
     protected int lastBgColor; // previous bg color
-    protected int pixelAspect; // pixel aspect ratio
     protected boolean lctFlag; // local color table flag
     protected boolean interlace; // interlace flag
     protected int lctSize; // local color table size
@@ -72,6 +74,26 @@ public class GifDecoder {
         GifDecoder gdec = new GifDecoder();
         gdec.read(is);
         return gdec.getAnimation(playMode);
+    }
+
+    /**
+     * Loads an opaque GIF as separate 16-bit frames. A large GIF needs much less memory this way,
+     * because only the visible frame has to be in a texture.
+     */
+    public static Animation<TextureData> loadOpaqueFrames(Animation.PlayMode playMode, InputStream is) {
+        GifDecoder gdec = new GifDecoder();
+        gdec.read(is);
+        TextureData[] textureFrames = new TextureData[gdec.getFrameCount()];
+        for (int i = 0; i < textureFrames.length; i++) {
+            Pixmap frame = Objects.requireNonNull(gdec.getFrame(i));
+            Pixmap pixmap = new Pixmap(frame.getWidth(), frame.getHeight(), Pixmap.Format.RGB565);
+            pixmap.drawPixmap(frame, 0, 0);
+            frame.dispose();
+            textureFrames[i] = new PixmapTextureData(pixmap, null, false, false);
+        }
+        Animation<TextureData> animation = new Animation<>(gdec.getDelay(0) / 1000f, textureFrames);
+        animation.setPlayMode(playMode);
+        return animation;
     }
 
     /**
@@ -550,9 +572,7 @@ public class GifDecoder {
             return;
         }
         frameCount++;
-        // create new image to receive frame data
-        image = new DixieMap(width, height);
-        setPixels(); // transfer pixel data to image
+        setPixels(); // create the frame image from pixel data
         frames.addElement(new GifFrame(image, delay)); // add image to frame
         // list
         if (transparency) {
@@ -575,12 +595,11 @@ public class GifDecoder {
         // 5 : gct sort flag
         gctSize = 2 << (packed & 7); // 6-8 : gct size
         bgIndex = read(); // background color index
-        pixelAspect = read(); // pixel aspect ratio
-        System.out.println(pixelAspect);
+        read(); // pixel aspect ratio (not used)
     }
 
     /**
-     * Reads Netscape extenstion to obtain iteration count
+     * Reads Netscape extension to obtain iteration count
      */
     protected void readNetscapeExt() {
         do {
@@ -646,6 +665,9 @@ public class GifDecoder {
             }
         }
 
+        // The frames are copied into target, so their pixmaps are no longer needed
+        for (GifFrame gifFrame : frames) gifFrame.image.dispose();
+
         Texture texture = new Texture(target);
         Array<TextureRegion> texReg = new Array<>();
 
@@ -665,41 +687,26 @@ public class GifDecoder {
     }
 
     private static class DixieMap extends Pixmap {
-        DixieMap(int w, int h) {
-            super(w, h, Format.RGBA8888);
-        }
-
         DixieMap(int[] data, int w, int h) {
             super(w, h, Format.RGBA8888);
 
-            int x, y;
-
-            for (y = 0; y < h; y++) {
-                for (x = 0; x < w; x++) {
-                    int pxl_ARGB8888 = data[x + y * w];
-                    int pxl_RGBA8888 =
-                        ((pxl_ARGB8888 >> 24) & 0x000000ff) | ((pxl_ARGB8888 << 8) & 0xffffff00);
-                    // convert ARGB8888 > RGBA8888
-                    drawPixel(x, y, pxl_RGBA8888);
-                }
+            // Copy all pixels at once, because drawing them one by one is slow
+            int[] pixels = new int[w * h];
+            for (int i = 0; i < pixels.length; i++) {
+                pixels[i] = Integer.rotateLeft(data[i], 8); // convert ARGB8888 > RGBA8888
             }
+            getPixels().asIntBuffer().put(pixels);
         }
 
         void getPixels(int[] pixels, int stride, int width, int height) {
-            java.nio.ByteBuffer bb = getPixels();
-
-            int k, l;
-            int offset = 0;
-
-            for (k = 0; k < height; k++) {
-                int _offset = offset;
-                for (l = 0; l < width; l++) {
-                    int pxl = bb.getInt(4 * (l + k * width));
-
-                    // convert RGBA8888 > ARGB8888
-                    pixels[_offset++] = ((pxl >> 8) & 0x00ffffff) | ((pxl << 24) & 0xff000000);
+            // Copy whole rows at once, because reading the pixels one by one is slow
+            IntBuffer buffer = getPixels().asIntBuffer();
+            for (int k = 0; k < height; k++) {
+                int offset = k * stride;
+                buffer.get(pixels, offset, width);
+                for (int i = offset; i < offset + width; i++) {
+                    pixels[i] = Integer.rotateRight(pixels[i], 8); // convert RGBA8888 > ARGB8888
                 }
-                offset += stride;
             }
         }
     }

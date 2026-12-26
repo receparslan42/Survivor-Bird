@@ -4,6 +4,9 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.TextureData;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -18,12 +21,7 @@ public class SurvivorBird extends ApplicationAdapter {
     final float gravity = 0.1f;
     // Graphics variables
     SpriteBatch batch;
-    // Fonts
-    BitmapFont scoreFont;
-    BitmapFont startFont;
-    BitmapFont gameOverFont;
-    BitmapFont endScoreFont;
-    BitmapFont restartFont;
+    BitmapFont font;
     // Game variables
     float elapsed;
     float screenWidth;
@@ -33,8 +31,8 @@ public class SurvivorBird extends ApplicationAdapter {
     boolean isScored;
 
     // Background variables
-    TextureRegion background;
-    Animation<TextureRegion> backgroundAnimation;
+    Texture background;
+    Animation<TextureData> backgroundAnimation;
 
     // Character variables
     TextureRegion character;
@@ -47,6 +45,7 @@ public class SurvivorBird extends ApplicationAdapter {
     float characterSpeed;
 
     // Enemy variables
+    final Random random = new Random();
     TextureRegion enemy;
     Animation<TextureRegion> enemyAnimation;
     Circle[] enemyCircles;
@@ -62,22 +61,8 @@ public class SurvivorBird extends ApplicationAdapter {
         // Initialize graphics
         batch = new SpriteBatch();
 
-        // Initialize fonts
-        scoreFont = new BitmapFont(Gdx.files.internal("fonts/Roboto.fnt"), Gdx.files.internal("fonts/Roboto.png"), false);
-        scoreFont.setColor(Color.WHITE);
-        scoreFont.getData().setScale(2);
-        startFont = new BitmapFont(Gdx.files.internal("fonts/Roboto.fnt"), Gdx.files.internal("fonts/Roboto.png"), false);
-        startFont.setColor(Color.BLUE);
-        startFont.getData().setScale(3);
-        gameOverFont = new BitmapFont(Gdx.files.internal("fonts/Roboto.fnt"), Gdx.files.internal("fonts/Roboto.png"), false);
-        gameOverFont.setColor(Color.RED);
-        gameOverFont.getData().setScale(3);
-        endScoreFont = new BitmapFont(Gdx.files.internal("fonts/Roboto.fnt"), Gdx.files.internal("fonts/Roboto.png"), false);
-        endScoreFont.setColor(Color.BLACK);
-        endScoreFont.getData().setScale(2.2f);
-        restartFont = new BitmapFont(Gdx.files.internal("fonts/Roboto.fnt"), Gdx.files.internal("fonts/Roboto.png"), false);
-        restartFont.setColor(Color.WHITE);
-        restartFont.getData().setScale(2.2f);
+        // Initialize font
+        font = new BitmapFont(Gdx.files.internal("fonts/Roboto.fnt"), Gdx.files.internal("fonts/Roboto.png"), false);
 
         // Initialize game variables
         screenWidth = Gdx.graphics.getWidth();
@@ -87,7 +72,8 @@ public class SurvivorBird extends ApplicationAdapter {
         isScored = false;
 
         // Initialize background
-        backgroundAnimation = GifDecoder.loadGIFAnimation(Animation.PlayMode.LOOP, Gdx.files.internal("Background.gif").read());
+        backgroundAnimation = GifDecoder.loadOpaqueFrames(Animation.PlayMode.LOOP, Gdx.files.internal("Background.gif").read());
+        background = new Texture(backgroundAnimation.getKeyFrame(0));
 
         // Initialize character
         characterAnimation = GifDecoder.loadGIFAnimation(Animation.PlayMode.LOOP, Gdx.files.internal("Character.gif").read());
@@ -108,22 +94,33 @@ public class SurvivorBird extends ApplicationAdapter {
     @Override
     public void render() {
         // Calculate elapsed time
-        elapsed += Gdx.graphics.getDeltaTime();
+        float deltaTime = Gdx.graphics.getDeltaTime();
+        elapsed += deltaTime;
+
+        // Speeds are in pixels per frame at 60 FPS, so scale them by the time that has passed.
+        // The limit keeps a long pause between frames from moving objects through each other.
+        float step = Math.min(deltaTime, 0.05f) * 60;
+
         Gdx.gl.glClearColor(1, 0, 0, 0);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
         // Set background
-        background = backgroundAnimation.getKeyFrame(elapsed * 0.4f + enemySpeed * 1.2f);
+        TextureData backgroundFrame = backgroundAnimation.getKeyFrame(elapsed * 0.4f + enemySpeed * 1.2f);
+        if (background.getTextureData() != backgroundFrame)
+            background.load(backgroundFrame);
+
+        // Below 1080p, keep the proportions of a 1080p screen. Otherwise, the bird cannot fit between the enemies.
+        float scale = Math.min(1, (float) Math.pow(screenHeight / 1080, 2));
 
         // Set character
         character = characterAnimation.getKeyFrame(elapsed);
-        characterWidth = character.getRegionWidth() / screenWidth * 1200;
-        characterHeight = character.getRegionHeight() / screenHeight * 1200;
+        characterWidth = character.getRegionWidth() / screenWidth * 1200 * scale;
+        characterHeight = character.getRegionHeight() / screenHeight * 1200 * scale;
 
         // Set enemy
         enemy = enemyAnimation.getKeyFrame(elapsed);
-        enemyWidth = enemy.getRegionWidth() / screenWidth * 1300;
-        enemyHeight = enemy.getRegionHeight() / screenHeight * 1300;
+        enemyWidth = enemy.getRegionWidth() / screenWidth * 1300 * scale;
+        enemyHeight = enemy.getRegionHeight() / screenHeight * 1300 * scale;
 
         // Draw frame
         batch.begin();
@@ -135,28 +132,26 @@ public class SurvivorBird extends ApplicationAdapter {
 
         // Game started
         if (gameState == 1) {
-            // Draw score
-            scoreFont.draw(batch, "Score: " + score, 20, screenHeight - 20);
+            // Draw score, away from the camera cutout
+            drawText("Score: " + score, Color.WHITE, 2, Gdx.graphics.getSafeInsetLeft() + 20, screenHeight - 20);
 
             // Move character
             if (Gdx.input.isTouched()) {
                 // Jump
                 if (characterSpeed > gravity * 2)
-                    characterSpeed -= gravity * 2;
+                    characterSpeed = Math.max(0, characterSpeed - gravity * 2 * step);
                 if (characterY <= screenHeight - characterHeight)
-                    characterY += screenHeight * 0.01f;
+                    characterY += screenHeight * 0.01f * step;
             } else {
                 // Fall
                 if (characterY > 0) {
                     // Decrease character speed
-                    characterSpeed += gravity;
-                    characterY -= characterSpeed;
+                    characterSpeed += gravity * step;
+                    characterY -= characterSpeed * step;
                 } else {
                     // End game
                     gameState = 2;
-                    endScoreFont.draw(batch, "Your Score: " + score, (screenWidth - 758.99994f) / 2, (screenHeight + 83.6f) / 2 + 150);
-                    gameOverFont.draw(batch, "Game Over", (screenWidth - 780) / 2, (screenHeight + 114) / 2);
-                    restartFont.draw(batch, "Tap To Restart", (screenWidth - 761.19995f) / 2, (screenHeight + 83.6f) / 2 - 150);
+                    drawEndScreen();
                 }
             }
 
@@ -167,9 +162,9 @@ public class SurvivorBird extends ApplicationAdapter {
             }
 
             // Move enemy
-            enemyX -= enemySpeed;
+            enemyX -= enemySpeed * step;
             if (enemySpeed < 40)
-                enemySpeed *= 1.001f;
+                enemySpeed *= (float) Math.pow(1.001f, step);
 
             // Increase score
             if (characterX > enemyX && !isScored) {
@@ -182,9 +177,7 @@ public class SurvivorBird extends ApplicationAdapter {
                 if (characterCircle.overlaps(enemyCircles[i])) {
                     // End game
                     gameState = 2;
-                    endScoreFont.draw(batch, "Your Score: " + score, (screenWidth - 758.99994f) / 2, (screenHeight + 83.6f) / 2 + 150);
-                    gameOverFont.draw(batch, "Game Over", (screenWidth - 780) / 2, (screenHeight + 114) / 2);
-                    restartFont.draw(batch, "Tap To Restart", (screenWidth - 761.19995f) / 2, (screenHeight + 83.6f) / 2 - 150);
+                    drawEndScreen();
                 }
             }
 
@@ -199,9 +192,7 @@ public class SurvivorBird extends ApplicationAdapter {
                 }
 
                 // Draw new enemies
-                Random random = new Random();
-                for (int i = 0; i < enemyCounter; i++)
-                    enemyY[i] = screenHeight / enemyCounter * i + random.nextInt((int) (screenHeight / enemyCounter - enemyHeight));
+                placeEnemies();
 
                 // Reset enemies' position
                 enemyX = screenWidth;
@@ -216,13 +207,11 @@ public class SurvivorBird extends ApplicationAdapter {
                 gameState = 1;
 
                 // Draw first enemies
-                Random random = new Random();
-                for (int i = 0; i < enemyCounter; i++)
-                    enemyY[i] = screenHeight / enemyCounter * i + random.nextInt((int) (screenHeight / enemyCounter - enemyHeight));
+                placeEnemies();
             }
 
             // Draw start screen
-            startFont.draw(batch, "Tap To Start", (screenWidth - 867) / 2, (screenHeight + 114) / 2);
+            drawText("Tap To Start", Color.BLUE, 3, (screenWidth - 867) / 2, (screenHeight + 114) / 2);
         } else {
             // Game over
             if (Gdx.input.justTouched()) {
@@ -237,15 +226,54 @@ public class SurvivorBird extends ApplicationAdapter {
                 enemyCounter = 1;
                 enemyX = screenWidth;
                 enemyY = new float[enemyCounter];
+                placeEnemies();
                 score = 0;
                 isScored = false;
             } else {
                 // Draw end screen
-                endScoreFont.draw(batch, "Your Score: " + score, (screenWidth - 758.99994f) / 2, (screenHeight + 83.6f) / 2 + 150);
-                gameOverFont.draw(batch, "Game Over", (screenWidth - 780) / 2, (screenHeight + 114) / 2);
-                restartFont.draw(batch, "Tap To Restart", (screenWidth - 761.19995f) / 2, (screenHeight + 83.6f) / 2 - 150);
+                drawEndScreen();
             }
         }
         batch.end();
+    }
+
+    @Override
+    public void dispose() {
+        batch.dispose();
+        font.dispose();
+        background.dispose();
+        for (TextureData frame : backgroundAnimation.getKeyFrames())
+            frame.consumePixmap().dispose();
+        disposeAnimation(characterAnimation);
+        disposeAnimation(enemyAnimation);
+    }
+
+    // All frames of a bird or enemy animation share one texture, which does not dispose the pixmap it was created from.
+    private void disposeAnimation(Animation<TextureRegion> animation) {
+        Texture texture = animation.getKeyFrame(0).getTexture();
+        Pixmap pixmap = texture.getTextureData().consumePixmap();
+        texture.dispose();
+        pixmap.dispose();
+    }
+
+    // Puts each enemy at a random height inside its own horizontal slot.
+    private void placeEnemies() {
+        float slotHeight = screenHeight / enemyCounter;
+        // nextInt throws an exception if an enemy is taller than its slot and the bound is not positive.
+        int bound = Math.max(1, (int) (slotHeight - enemyHeight));
+        for (int i = 0; i < enemyCounter; i++)
+            enemyY[i] = slotHeight * i + random.nextInt(bound);
+    }
+
+    private void drawText(String text, Color color, float scale, float x, float y) {
+        font.setColor(color);
+        font.getData().setScale(scale);
+        font.draw(batch, text, x, y);
+    }
+
+    private void drawEndScreen() {
+        drawText("Your Score: " + score, Color.BLACK, 2.2f, (screenWidth - 758.99994f) / 2, (screenHeight + 83.6f) / 2 + 150);
+        drawText("Game Over", Color.RED, 3, (screenWidth - 780) / 2, (screenHeight + 114) / 2);
+        drawText("Tap To Restart", Color.WHITE, 2.2f, (screenWidth - 761.19995f) / 2, (screenHeight + 83.6f) / 2 - 150);
     }
 }
